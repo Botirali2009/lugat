@@ -31,6 +31,21 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stro
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--sun);outline-offset:2px}
 input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+.inst{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--band);background:var(--sun);flex:none;box-shadow:0 6px 16px -6px rgba(0,0,0,.35);transition:transform .15s}
+.inst:active{transform:scale(.94)}
+.scrim{position:fixed;inset:0;background:rgba(8,10,30,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{width:100%;max-width:440px;background:var(--card);color:var(--ink);border-radius:28px 28px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(24px);transition:transform .25s}
+.scrim.on .sheet{transform:none}
+.sheet .sh-top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.sheet .sh-top img{width:52px;height:52px;border-radius:14px}
+.sheet h3{font:700 18px/1.2 var(--h);margin:0;flex:1}
+.sheet .x{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--mut)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.steps li{display:flex;align-items:center;gap:14px;background:var(--soft);border-radius:16px;padding:12px 14px;font-weight:600}
+.steps .n{width:28px;height:28px;border-radius:50%;background:var(--band);color:#fff;display:grid;place-items:center;font:700 13px/1 var(--h);flex:none}
+.steps .ic{width:40px;height:40px;border-radius:12px;background:var(--card);color:var(--band);display:grid;place-items:center;flex:none;margin-left:auto}
+@media(display-mode:standalone){.inst{display:none!important}}
 .hidden{display:none!important}
 .wrap{max-width:720px;margin:0 auto;position:relative}
 
@@ -204,6 +219,11 @@ textarea{width:100%;min-height:170px;border-radius:18px;border:2px solid var(--l
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></symbol>
+<symbol id="i-addsq" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.6" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -231,6 +251,7 @@ textarea{width:100%;min-height:170px;border-radius:18px;border:2px solid var(--l
   <header>
     <span class="logo"><svg class="i"><use href="#i-cards"/></svg></span>
     <h1>Lug'at</h1>
+    <button id="instBtn" class="inst hidden" aria-label="O'rnatish" title="O'rnatish"><svg class="i"><use href="#i-dl"/></svg></button>
     <nav class="tabs">
       <button id="tTest" aria-label="Test" title="Test" aria-pressed="true"><svg class="i"><use href="#i-play"/></svg></button>
       <button id="tWords" aria-label="So'zlar" title="So'zlar" aria-pressed="false"><svg class="i"><use href="#i-list"/></svg></button>
@@ -241,6 +262,10 @@ textarea{width:100%;min-height:170px;border-radius:18px;border:2px solid var(--l
 
 <main><div class="wrap" id="main"></div></main>
 
+<div class="scrim" id="instScrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="instH">
+  <div class="sh-top"><img src="icons/icon-192.png" alt=""><h3 id="instH">Ilovani o'rnatish</h3><button class="x" id="instX" aria-label="Yopish"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <ol class="steps" id="instSteps"></ol>
+</div></div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" class="hidden"><svg class="i"><use href="#i-undo"/></svg>Qaytarish</button></div>
 
 <script>
@@ -510,6 +535,35 @@ $('#main').addEventListener('click',e=>{
 });
 
 render();
+
+(()=>{
+  const btn=$('#instBtn'),scrim=$('#instScrim'),steps=$('#instSteps');
+  const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+  const ua=navigator.userAgent;
+  const ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const android=/android/i.test(ua);
+  let bip=null;
+  const show=v=>btn.classList.toggle('hidden',!v||standalone());
+  const step=(n,t,ic)=>`<li><span class="n">${n}</span><span>${t}</span><span class="ic"><svg class="i"><use href="#${ic}"/></svg></span></li>`;
+  const open=()=>{
+    steps.innerHTML=ios
+      ?step(1,"Ulashish tugmasini bosing",'i-share')+step(2,"Bosh ekranga qo'shish",'i-addsq')+step(3,"Qo'shish",'i-check')
+      :step(1,"Brauzer menyusini oching",'i-dots')+step(2,"Ilovani o'rnatish",'i-phone')+step(3,"O'rnatish",'i-check');
+    scrim.classList.add('on');
+  };
+  const close=()=>scrim.classList.remove('on');
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;show(true)});
+  addEventListener('appinstalled',()=>{bip=null;show(false);close()});
+  btn.addEventListener('click',async()=>{
+    if(bip){const p=bip;bip=null;p.prompt();try{const r=await p.userChoice;if(r&&r.outcome==='accepted')show(false);else{bip=null;show(ios||android)}}catch(e){}}
+    else open();
+  });
+  $('#instX').addEventListener('click',close);
+  scrim.addEventListener('click',e=>{if(e.target===scrim)close()});
+  addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  try{matchMedia('(display-mode: standalone)').addEventListener('change',()=>show(!!bip||ios||android))}catch(e){}
+  show(ios||android);
+})();
 }
 </script>
 </body>

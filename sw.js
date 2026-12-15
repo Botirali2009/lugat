@@ -1,4 +1,4 @@
-const CACHE='lugat-v1';
+const CACHE='lugat-v2';
 const FILES=['./','index.html','manifest.webmanifest','fonts.css',
 'fonts/onest-latin.woff2','fonts/onest-latin-ext.woff2','fonts/unbounded-latin.woff2','fonts/unbounded-latin-ext.woff2',
 'icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png','icons/favicon-64.png'];
